@@ -1,0 +1,264 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Hardened Primitives ----
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCurrency(code) {
+      return code is string && code.size() == 3 && code in ['IRT', 'AFN', 'USD', 'EUR'];
+    }
+
+    function isPositiveDecimalString(val, maxLen) {
+      return val is string
+        && val.size() >= 1
+        && val.size() <= maxLen
+        && val.matches('^(0\\.[0-9]{0,9}[1-9]|[1-9][0-9]*(\\.[0-9]{1,10})?)$');
+    }
+
+    function isOptionalDecimalString(val, maxLen) {
+      return val is string
+        && val.size() <= maxLen
+        && val.matches('^([0-9]+(\\.[0-9]{1,10})?)?$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'fotbil256@gmail.com'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ---- Validation Blueprints (Anti-Update-Gap) ----
+    function isValidExchangeRate(data, pairId) {
+      return data.keys().hasAll([
+          'pairId',
+          'fromCurrency',
+          'toCurrency',
+          'buyRate',
+          'sellRate',
+          'updatedAt',
+          'updatedByUid'
+        ])
+        && data.keys().hasOnly([
+          'pairId',
+          'fromCurrency',
+          'toCurrency',
+          'buyRate',
+          'sellRate',
+          'note',
+          'updatedAt',
+          'updatedByUid'
+        ])
+        && data.pairId is string
+        && data.pairId.size() == 7
+        && data.pairId == pairId
+        && data.pairId.matches('^(IRT|AFN|USD|EUR)_(IRT|AFN|USD|EUR)$')
+        && isValidCurrency(data.fromCurrency)
+        && isValidCurrency(data.toCurrency)
+        && data.fromCurrency != data.toCurrency
+        && data.pairId == data.fromCurrency + '_' + data.toCurrency
+        && isPositiveDecimalString(data.buyRate, 24)
+        && isPositiveDecimalString(data.sellRate, 24)
+        && (!('note' in data) || (data.note is string && data.note.size() <= 200))
+        && data.updatedAt == request.time
+        && data.updatedByUid is string
+        && data.updatedByUid.size() <= 128
+        && data.updatedByUid == request.auth.uid;
+    }
+
+    function isValidRateHistory(data) {
+      return data.keys().hasAll([
+          'pairId',
+          'fromCurrency',
+          'toCurrency',
+          'previousBuyRate',
+          'newBuyRate',
+          'previousSellRate',
+          'newSellRate',
+          'changedAt',
+          'changedByUid'
+        ])
+        && data.keys().hasOnly([
+          'pairId',
+          'fromCurrency',
+          'toCurrency',
+          'previousBuyRate',
+          'newBuyRate',
+          'previousSellRate',
+          'newSellRate',
+          'changedAt',
+          'changedByUid'
+        ])
+        && data.pairId is string
+        && data.pairId.size() == 7
+        && data.pairId.matches('^(IRT|AFN|USD|EUR)_(IRT|AFN|USD|EUR)$')
+        && isValidCurrency(data.fromCurrency)
+        && isValidCurrency(data.toCurrency)
+        && data.fromCurrency != data.toCurrency
+        && data.pairId == data.fromCurrency + '_' + data.toCurrency
+        && isOptionalDecimalString(data.previousBuyRate, 24)
+        && isPositiveDecimalString(data.newBuyRate, 24)
+        && isOptionalDecimalString(data.previousSellRate, 24)
+        && isPositiveDecimalString(data.newSellRate, 24)
+        && data.changedAt == request.time
+        && data.changedByUid is string
+        && data.changedByUid.size() <= 128
+        && data.changedByUid == request.auth.uid;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'exchangeName',
+          'whatsappNumber',
+          'whatsappTemplate',
+          'phoneNumber',
+          'address',
+          'workingHours',
+          'aboutText',
+          'feeEnabled',
+          'feePercent',
+          'updatedAt',
+          'updatedByUid'
+        ])
+        && data.keys().hasOnly([
+          'exchangeName',
+          'whatsappNumber',
+          'whatsappTemplate',
+          'phoneNumber',
+          'address',
+          'workingHours',
+          'aboutText',
+          'feeEnabled',
+          'feePercent',
+          'updatedAt',
+          'updatedByUid'
+        ])
+        && data.exchangeName is string
+        && data.exchangeName.size() >= 2
+        && data.exchangeName.size() <= 100
+        && data.whatsappNumber is string
+        && data.whatsappNumber.size() <= 16
+        && data.whatsappNumber.matches('^[0-9]{0,16}$')
+        && data.whatsappTemplate is string
+        && data.whatsappTemplate.size() <= 500
+        && data.phoneNumber is string
+        && data.phoneNumber.size() <= 30
+        && data.phoneNumber.matches('^[0-9+()\\-\\s]{0,30}$')
+        && data.address is string
+        && data.address.size() <= 300
+        && data.workingHours is string
+        && data.workingHours.size() <= 160
+        && data.aboutText is string
+        && data.aboutText.size() <= 2000
+        && data.feeEnabled is bool
+        && data.feePercent is string
+        && data.feePercent.size() >= 1
+        && data.feePercent.size() <= 10
+        && data.feePercent.matches('^[0-9]+(\\.[0-9]{1,4})?$')
+        && float(data.feePercent) >= 0.0
+        && float(data.feePercent) <= 100.0
+        && data.updatedAt == request.time
+        && data.updatedByUid is string
+        && data.updatedByUid.size() <= 128
+        && data.updatedByUid == request.auth.uid;
+    }
+
+    // ---- Connection Health Check ----
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // ---- Admin Directory (No client writes allowed) ----
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // ---- Exchange Rates (Public read scoped to supported currencies, verified admin write) ----
+    match /exchange_rates/{pairId} {
+      allow get: if isValidId(pairId);
+      allow list: if resource.data.fromCurrency in ['IRT', 'AFN', 'USD', 'EUR'];
+      allow create: if isVerifiedUser()
+        && isValidId(pairId)
+        && isValidExchangeRate(incoming(), pairId)
+        && isAdmin();
+      allow update: if isVerifiedUser()
+        && isValidId(pairId)
+        && isValidExchangeRate(incoming(), pairId)
+        && isAdmin()
+        && incoming().pairId == existing().pairId
+        && incoming().fromCurrency == existing().fromCurrency
+        && incoming().toCurrency == existing().toCurrency
+        && incoming().diff(existing()).affectedKeys().hasOnly(['buyRate', 'sellRate', 'note', 'updatedAt', 'updatedByUid']);
+      allow delete: if isVerifiedUser()
+        && isValidId(pairId)
+        && isAdmin();
+    }
+
+    // ---- Immutable Rate History Log (Public read scoped to supported currencies, verified admin append-only) ----
+    match /rate_history/{historyId} {
+      allow get: if isValidId(historyId);
+      allow list: if resource.data.fromCurrency in ['IRT', 'AFN', 'USD', 'EUR'];
+      allow create: if isVerifiedUser()
+        && isValidId(historyId)
+        && isValidRateHistory(incoming())
+        && isAdmin();
+      allow update, delete: if false;
+    }
+
+    // ---- Site Settings (Single public document 'general', verified admin write) ----
+    match /site_settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'general';
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(settingId)
+        && settingId == 'general'
+        && isValidSiteSettings(incoming())
+        && isAdmin();
+      allow update: if isVerifiedUser()
+        && isValidId(settingId)
+        && settingId == 'general'
+        && isValidSiteSettings(incoming())
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'exchangeName',
+          'whatsappNumber',
+          'whatsappTemplate',
+          'phoneNumber',
+          'address',
+          'workingHours',
+          'aboutText',
+          'feeEnabled',
+          'feePercent',
+          'updatedAt',
+          'updatedByUid'
+        ]);
+      allow delete: if false;
+    }
+  }
+}

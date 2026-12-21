@@ -1,0 +1,6 @@
+{
+  "name": "صرافی آنلاین افغانستان",
+  "description": "سامانه آنلاین نرخ لحظه‌ای ارز، ماشین‌حساب دقیق تبدیل ارز (تومان، افغانی، دلار، یورو)، تاریخچه تغییرات نرخ و پنل مدیریت امن برای صرافی آنلاین افغانستان.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,226 @@
+{
+  "entities": {
+    "ExchangeRate": {
+      "title": "ExchangeRate",
+      "description": "نرخ خرید و فروش یک مسیر تبدیل ارز دوطرفه بین ارزهای IRT، AFN، USD و EUR",
+      "type": "object",
+      "properties": {
+        "pairId": {
+          "type": "string",
+          "pattern": "^(IRT|AFN|USD|EUR)_(IRT|AFN|USD|EUR)$",
+          "maxLength": 7,
+          "description": "شناسه جفت ارز به شکل FROM_TO"
+        },
+        "fromCurrency": {
+          "type": "string",
+          "enum": ["IRT", "AFN", "USD", "EUR"],
+          "maxLength": 3,
+          "description": "کد ارز مبدأ"
+        },
+        "toCurrency": {
+          "type": "string",
+          "enum": ["IRT", "AFN", "USD", "EUR"],
+          "maxLength": 3,
+          "description": "کد ارز مقصد"
+        },
+        "buyRate": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]{1,10})?$",
+          "maxLength": 24,
+          "description": "نرخ دقیق خرید صرافی (رشته اعشاری برای جلوگیری از خطای گرد کردن)"
+        },
+        "sellRate": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]{1,10})?$",
+          "maxLength": 24,
+          "description": "نرخ دقیق فروش صرافی (رشته اعشاری برای جلوگیری از خطای گرد کردن)"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "توضیح اختیاری مدیر برای این جفت ارز"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "زمان سرور برای آخرین به‌روزرسانی"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "شناسه کاربری مدیر ویرایش‌کننده"
+        }
+      },
+      "required": [
+        "pairId",
+        "fromCurrency",
+        "toCurrency",
+        "buyRate",
+        "sellRate",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
+    "RateHistoryEntry": {
+      "title": "RateHistoryEntry",
+      "description": "رکورد غیرقابل تغییر تاریخچه تغییرات نرخ ارز",
+      "type": "object",
+      "properties": {
+        "pairId": {
+          "type": "string",
+          "pattern": "^(IRT|AFN|USD|EUR)_(IRT|AFN|USD|EUR)$",
+          "maxLength": 7,
+          "description": "شناسه جفت ارز"
+        },
+        "fromCurrency": {
+          "type": "string",
+          "enum": ["IRT", "AFN", "USD", "EUR"],
+          "maxLength": 3
+        },
+        "toCurrency": {
+          "type": "string",
+          "enum": ["IRT", "AFN", "USD", "EUR"],
+          "maxLength": 3
+        },
+        "previousBuyRate": {
+          "type": "string",
+          "pattern": "^([0-9]+(\\.[0-9]{1,10})?)?$",
+          "maxLength": 24
+        },
+        "newBuyRate": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]{1,10})?$",
+          "maxLength": 24
+        },
+        "previousSellRate": {
+          "type": "string",
+          "pattern": "^([0-9]+(\\.[0-9]{1,10})?)?$",
+          "maxLength": 24
+        },
+        "newSellRate": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]{1,10})?$",
+          "maxLength": 24
+        },
+        "changedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "changedByUid": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "pairId",
+        "fromCurrency",
+        "toCurrency",
+        "previousBuyRate",
+        "newBuyRate",
+        "previousSellRate",
+        "newSellRate",
+        "changedAt",
+        "changedByUid"
+      ]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "تنظیمات عمومی صرافی شامل نام، اطلاعات تماس، واتساپ و کارمزد",
+      "type": "object",
+      "properties": {
+        "exchangeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "pattern": "^[0-9]{0,16}$",
+          "maxLength": 16
+        },
+        "whatsappTemplate": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "phoneNumber": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "workingHours": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "aboutText": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "feeEnabled": {
+          "type": "boolean"
+        },
+        "feePercent": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]{1,4})?$",
+          "maxLength": 10
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "exchangeName",
+        "whatsappNumber",
+        "whatsappTemplate",
+        "phoneNumber",
+        "address",
+        "workingHours",
+        "aboutText",
+        "feeEnabled",
+        "feePercent",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "نشانگر دسترسی مدیر در کالکشن admins (فقط از کنسول Firebase مدیریت می‌شود)",
+      "type": "object",
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 120
+        }
+      },
+      "required": ["active"]
+    }
+  },
+  "firestore": {
+    "/exchange_rates/{pairId}": {
+      "schema": { "$ref": "#/entities/ExchangeRate" },
+      "description": "نرخ‌های فعلی ۱۲ مسیر تبدیل ارز (خواندن عمومی، نوشتن فقط مدیر)"
+    },
+    "/rate_history/{historyId}": {
+      "schema": { "$ref": "#/entities/RateHistoryEntry" },
+      "description": "تاریخچه تغییرناپذیر نرخ‌ها (خواندن عمومی، ثبت فقط مدیر)"
+    },
+    "/site_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "تنظیمات سایت و اطلاعات تماس (خواندن عمومی، ویرایش فقط مدیر)"
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "لیست مدیران مجاز سیستم (خواندن فقط توسط خود مدیر، نوشتن بسته)"
+    }
+  }
+}
