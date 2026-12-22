@@ -3,5 +3,6 @@ Allow: /
 
 User-agent: *
 Allow: /
+Disallow: /admin
 
-Sitemap: https://afghan-exchange.ai.studio/sitemap.xml
+Sitemap: https://afghan-exchange-site.fotbil256.workers.dev/sitemap.xml
